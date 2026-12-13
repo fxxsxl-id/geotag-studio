@@ -1642,6 +1642,38 @@ button {
 }
 
 /* ==========================================================================
+   Application Footer Credit
+   ========================================================================== */
+
+.app-footer {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 5px 16px calc(5px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: center;
+  z-index: 46;
+}
+
+.app-footer a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color var(--ease-fast);
+}
+
+.app-footer a:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
    Mobile Bottom Navigation & Comprehensive Responsive Breakpoints
    Supports: Ultra-Wide (>=1440px), Desktop (1181-1439px), Laptop (981-1180px),
              Tablet (641-980px), Mobile (320-640px), & Landscape Phones
@@ -1691,10 +1723,15 @@ button {
     font-size: 12.5px;
   }
 
+  #viewEditor.active {
+    flex-direction: column;
+  }
+
   .studio-layout {
     display: block;
+    flex: 1;
+    min-height: 0;
     padding: 10px;
-    padding-bottom: calc(var(--mobile-bar-height) + env(safe-area-inset-bottom, 0px) + 10px);
     position: relative;
   }
 
@@ -1718,23 +1755,26 @@ button {
   }
 
   #previewCanvas {
-    max-height: calc(100dvh - 280px);
+    max-height: calc(100dvh - 300px);
   }
 
   .mobile-pane-bar {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    min-height: calc(var(--mobile-bar-height) + env(safe-area-inset-bottom, 0px));
+    flex-shrink: 0;
+    height: var(--mobile-bar-height);
     background: var(--bg-surface);
     border-top: 1px solid var(--border-subtle);
-    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
     z-index: 45;
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 10px;
     gap: 6px;
+  }
+
+  .app-footer {
+    min-height: 26px;
+    padding: 4px 12px calc(4px + env(safe-area-inset-bottom, 0px));
+    font-size: 11px;
   }
 
   .mobile-pane-btn {
@@ -1856,7 +1896,6 @@ button {
 
   .studio-layout {
     padding: 8px;
-    padding-bottom: calc(var(--mobile-bar-height) + env(safe-area-inset-bottom, 0px) + 8px);
   }
 
   /* Prevent iOS Safari input focus auto-zoom while staying crisp */
