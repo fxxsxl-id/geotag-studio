@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoTag Studio — Geotagging Foto, EXIF GPS &amp; Stamp Lokasi</title>
+  <meta name="description" content="Aplikasi web All-in-One untuk membaca & menyematkan EXIF GPS, memilih koordinat di peta interaktif, dan menempelkan stamp geotagging resolusi tinggi pada foto secara aman di browser." />
+
+  <!-- Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <!-- Design System & Styles -->
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Hidden File Inputs -->
+    <input type="file" id="photoFileInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic" multiple class="hidden" />
+    <input type="file" id="cameraFileInput" accept="image/*" capture="environment" class="hidden" />
+    <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+
+    <!-- ===================================================================
+         TOP NAVIGATION BAR
+         =================================================================== -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#" class="brand" id="brandHomeBtn" title="GeoTag Studio">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <span class="brand-name">GeoTag Studio</span>
+          <span class="brand-badge">v1.0</span>
+        </a>
+
+        <button class="queue-pill hidden" id="queueCountPill" title="Lihat seluruh foto di Batch Peta">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          <span id="queueCountText">0 Foto</span>
+        </button>
+      </div>
+
+      <!-- Segmented Mode Switcher -->
+      <nav class="mode-switcher" aria-label="Mode Kerja">
+        <button class="mode-tab active" data-mode="editor">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Editor <span class="tab-label-long">&amp; Stamp</span></span>
+        </button>
+        <button class="mode-tab" data-mode="batch">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+          <span>Batch <span class="tab-label-long">Peta</span></span>
+        </button>
+        <button class="mode-tab" data-mode="inspector">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Inspektor <span class="tab-label-long">EXIF</span></span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <button class="btn btn-secondary" id="topUploadBtn" title="Unggah foto (Ctrl+O)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          <span class="tab-label-long">Unggah</span>
+        </button>
+
+        <button class="btn-icon" id="themeToggleBtn" title="Ganti Tema (Terang / Gelap)" aria-label="Ganti Tema">
+          <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+
+        <button class="btn btn-primary" id="openExportBtn" disabled title="Ekspor foto & data spasial (Ctrl+S)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Ekspor Foto</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         MAIN WORKSPACE
+         =================================================================== -->
+    <main class="workspace">
+
+      <!-- ===============================================================
+           MODE 1: EDITOR & STAMP STUDIO (3-PANEL)
+           =============================================================== -->
+      <section class="view-panel active" id="viewEditor">
+        <div class="studio-layout" id="studioLayout" data-mobile-pane="preview">
+
+          <!-- LEFT PANEL: Metadata & Stamp Controls -->
+          <aside class="panel-left" aria-label="Kontrol Metadata dan Stamp">
+
+            <!-- CARD 1: Koordinat GPS -->
+            <div class="card" data-card="coords">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+                  </div>
+                  <span class="card-title">Koordinat GPS</span>
+                </div>
+                <svg class="card-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <div class="card-body">
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="inputDD">Decimal Degrees (DD)</label>
+                    <span class="field-hint">Tempel DD / DMS / link Maps</span>
+                  </div>
+                  <div class="input-group">
+                    <input type="text" id="inputDD" class="input mono input-with-action" placeholder="-1.237920, 116.852940" />
+                    <button class="input-action-btn" id="copyDDBtn" title="Salin DD">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputDMS">DMS (Derajat Menit Detik)</label>
+                  <div class="input-group">
+                    <input type="text" id="inputDMS" class="input mono input-with-action" placeholder="1°14'16.5&quot;S 116°51'10.6&quot;E" />
+                    <button class="input-action-btn" id="copyDMSBtn" title="Salin DMS">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputUTM">UTM (WGS84)</label>
+                  <div class="input-group">
+                    <input type="text" id="inputUTM" class="input mono input-with-action" readonly placeholder="50S 483640E 9863142N" />
+                    <button class="input-action-btn" id="copyUTMBtn" title="Salin UTM">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 2: Lokasi & Alamat -->
+            <div class="card" data-card="address">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon emerald">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </div>
+                  <span class="card-title">Lokasi &amp; Alamat</span>
+                </div>
+                <svg class="card-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <div class="card-body">
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="inputLocationTitle">Judul Lokasi / Kota</label>
+                    <button class="btn-icon-sm" id="refreshGeocodeBtn" title="Ambil ulang alamat dari koordinat">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    </button>
+                  </div>
+                  <input type="text" id="inputLocationTitle" class="input" placeholder="Balikpapan, Kalimantan Timur" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="inputAddress">Alamat Lengkap</label>
+                  <textarea id="inputAddress" class="textarea" rows="2" placeholder="Otomatis terisi dari koordinat atau ketik manual..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 3: Telemetri, Arah & Waktu -->
+            <div class="card" data-card="telemetry">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                  </div>
+                  <span class="card-title">Telemetri &amp; Waktu</span>
+                </div>
+                <svg class="card-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <div class="card-body">
+                <div class="field-row">
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label class="field-label" for="inputAltitude">Elevasi (mdpl)</label>
+                      <button class="btn-icon-sm" id="fetchElevBtn" title="Ambil elevasi medan otomatis">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+                      </button>
+                    </div>
+                    <input type="number" id="inputAltitude" class="input mono" placeholder="18" step="1" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="inputAccuracy">Akurasi (±m)</label>
+                    <input type="number" id="inputAccuracy" class="input mono" placeholder="3" min="0" step="0.5" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputAzimuth">Arah Kompas / Azimuth (0°–359°)</label>
+                  <div class="compass-row">
+                    <div class="compass-dial" id="compassDial" title="Klik untuk memutar arah kompas (+45°)">
+                      <div class="compass-needle" id="compassNeedle"></div>
+                    </div>
+                    <input type="number" id="inputAzimuth" class="input mono" min="0" max="359" placeholder="142" />
+                    <span class="compass-cardinal mono" id="compassCardinal">--</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="inputDateTime">Tanggal &amp; Waktu</label>
+                    <button class="btn-sm btn-secondary" id="nowTimeBtn" style="height:22px;padding:0 7px;font-size:11px;">Sekarang</button>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 78px;gap:6px;">
+                    <input type="datetime-local" id="inputDateTime" class="input mono" />
+                    <select id="selectTimezone" class="select mono">
+                      <option value="WIB">WIB</option>
+                      <option value="WITA" selected>WITA</option>
+                      <option value="WIT">WIT</option>
+                      <option value="UTC">UTC</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 4: Informasi Proyek & Logo Instansi -->
+            <div class="card collapsed" data-card="project">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon emerald">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  </div>
+                  <span class="card-title">Proyek, Catatan &amp; Logo</span>
+                </div>
+                <svg class="card-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <div class="card-body">
+                <div class="field">
+                  <label class="field-label" for="inputProjectTitle">Judul Proyek / Kegiatan</label>
+                  <input type="text" id="inputProjectTitle" class="input" placeholder="Misal: Survei Lapangan Ruas A" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="inputSurveyor">Nama Surveyor / Fotografer</label>
+                  <input type="text" id="inputSurveyor" class="input" placeholder="Misal: Tim Dokumentasi" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="inputNotes">Catatan Lapangan</label>
+                  <input type="text" id="inputNotes" class="input" placeholder="Misal: Patok BM-04 kondisi baik" />
+                </div>
+                <div class="field">
+                  <label class="field-label">Logo Instansi / Tim (Opsional)</label>
+                  <div class="logo-upload-row">
+                    <div class="logo-preview-thumb" id="logoPreviewThumb">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--text-muted);"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                    </div>
+                    <button class="btn btn-sm btn-secondary" id="uploadLogoBtn" style="flex:1;">Unggah Logo (PNG)</button>
+                    <button class="btn btn-sm btn-danger-soft hidden" id="clearLogoBtn" title="Hapus Logo">✕</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 5: Gaya & Kustomisasi Stamp -->
+            <div class="card" data-card="stamp">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/></svg>
+                  </div>
+                  <span class="card-title">Template &amp; Gaya Stamp</span>
+                </div>
+                <svg class="card-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <div class="card-body">
+                <div class="switch-row">
+                  <span style="font-size:12.5px;font-weight:600;">Tampilkan Stamp Visual</span>
+                  <label class="switch">
+                    <input type="checkbox" id="toggleStampEnabled" checked />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+
+                <div class="template-grid" id="templateGrid">
+                  <button class="template-card active" data-template="classic">
+                    <div class="template-thumb thumb-classic"></div>
+                    <span class="template-name">GPS Map Camera</span>
+                  </button>
+                  <button class="template-card" data-template="pill">
+                    <div class="template-thumb thumb-pill"></div>
+                    <span class="template-name">Minimal Glass Pill</span>
+                  </button>
+                  <button class="template-card" data-template="survey">
+                    <div class="template-thumb thumb-survey"></div>
+                    <span class="template-name">Survey Resmi</span>
+                  </button>
+                  <button class="template-card" data-template="telemetry">
+                    <div class="template-thumb thumb-telemetry"></div>
+                    <span class="template-name">Telemetry Pro</span>
+                  </button>
+                </div>
+
+                <div class="field">
+                  <span class="field-label">Posisi Stamp</span>
+                  <div class="anchor-grid" id="anchorGrid">
+                    <button class="anchor-btn" data-anchor="top-left">Atas Kiri</button>
+                    <button class="anchor-btn" data-anchor="top-full">Atas Penuh</button>
+                    <button class="anchor-btn" data-anchor="top-right">Atas Kanan</button>
+                    <button class="anchor-btn" data-anchor="bottom-left">Bawah Kiri</button>
+                    <button class="anchor-btn active" data-anchor="bottom-full">Bawah Penuh</button>
+                    <button class="anchor-btn" data-anchor="bottom-right">Bawah Kanan</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="sliderScale">Skala Ukuran</label>
+                    <span class="range-val mono" id="scaleVal">100%</span>
+                  </div>
+                  <div class="range-row">
+                    <input type="range" id="sliderScale" class="range-slider" min="75" max="140" value="100" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="sliderOpacity">Opasitas Latar</label>
+                    <span class="range-val mono" id="opacityVal">68%</span>
+                  </div>
+                  <div class="range-row">
+                    <input type="range" id="sliderOpacity" class="range-slider" min="0" max="100" value="68" />
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field-label" for="selectMiniMapStyle">Tipe Peta Mini</label>
+                    <select id="selectMiniMapStyle" class="select">
+                      <option value="satellite" selected>Satelit (GPS Map)</option>
+                      <option value="street">Peta Jalan</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="selectStampTheme">Tema Stamp</label>
+                    <select id="selectStampTheme" class="select">
+                      <option value="dark" selected>Gelap Kaca</option>
+                      <option value="light">Terang Kaca</option>
+                      <option value="outline">Transparan</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="selectCoordFormat">Format Koordinat di Stamp</label>
+                  <select id="selectCoordFormat" class="select">
+                    <option value="dd" selected>Lat / Long (DD)</option>
+                    <option value="dms">DMS (1°14'S)</option>
+                    <option value="utm">UTM (50S)</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <span class="field-label">Elemen yang Ditampilkan</span>
+                  <div class="check-grid">
+                    <label class="check-item"><input type="checkbox" id="chkMiniMap" checked /> Peta Mini</label>
+                    <label class="check-item"><input type="checkbox" id="chkCoord" checked /> Koordinat</label>
+                    <label class="check-item"><input type="checkbox" id="chkAddress" checked /> Alamat</label>
+                    <label class="check-item"><input type="checkbox" id="chkDateTime" checked /> Waktu</label>
+                    <label class="check-item"><input type="checkbox" id="chkTelemetry" checked /> Elevasi/Kompas</label>
+                    <label class="check-item"><input type="checkbox" id="chkProject" checked /> Proyek &amp; Logo</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- CENTER STAGE: Live Photo Canvas Preview -->
+          <section class="panel-center" id="centerDropArea" aria-label="Pratinjau Foto">
+            <div class="stage-header hidden" id="stageHeader">
+              <div class="file-meta-pill">
+                <span class="status-dot warn" id="fileStatusDot"></span>
+                <span class="file-name-text" id="fileNameText">photo.jpg</span>
+                <span class="mono" style="color:var(--text-muted);font-size:11.5px;" id="fileDimText"></span>
+              </div>
+              <button class="btn btn-sm btn-danger-soft" id="removeCurrentPhotoBtn" title="Hapus foto ini dari antrean">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                Hapus
+              </button>
+            </div>
+
+            <div class="stage-body">
+              <!-- Empty State -->
+              <div class="empty-dropzone" id="emptyDropzone">
+                <div class="empty-icon-wrap">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                    <circle cx="12" cy="13" r="3"/>
+                  </svg>
+                </div>
+                <h1 class="empty-title">Tarik &amp; Lepas Foto di Sini</h1>
+                <p class="empty-desc">
+                  Baca metadata EXIF GPS otomatis, tentukan koordinat lewat peta interaktif, dan tempelkan stamp lokasi resolusi penuh. Mendukung JPEG, PNG, WebP, hingga multi-foto.
+                </p>
+                <div class="empty-actions">
+                  <button class="btn btn-primary" id="emptyUploadBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                    Pilih Foto
+                  </button>
+                  <button class="btn btn-outline" id="emptyCameraBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    Kamera + GPS
+                  </button>
+                  <button class="btn btn-secondary" id="loadSampleBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Coba Foto Contoh
+                  </button>
+                </div>
+                <div class="privacy-badge">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  100% Diproses Lokal di Browser — Foto Tidak Pernah Diunggah ke Server
+                </div>
+              </div>
+
+              <!-- Live Canvas Preview -->
+              <div class="canvas-frame hidden" id="canvasFrame">
+                <canvas id="previewCanvas"></canvas>
+                <span class="compare-badge hidden" id="compareBadge">FOTO ASLI (BEFORE)</span>
+              </div>
+            </div>
+
+            <!-- Floating Stage Toolbar -->
+            <div class="stage-toolbar-wrap hidden" id="stageToolbarWrap">
+              <div class="stage-toolbar">
+                <button class="btn-icon-sm" id="zoomOutBtn" title="Perkecil">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                </button>
+                <span class="zoom-label mono" id="zoomVal">100%</span>
+                <button class="btn-icon-sm" id="zoomInBtn" title="Perbesar">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                </button>
+                <button class="btn-icon-sm" id="zoomResetBtn" title="Reset Zoom">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                </button>
+                <div class="toolbar-sep"></div>
+                <button class="btn-icon-sm" id="rotateBtn" title="Putar 90° Searah Jarum Jam">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>
+                <div class="toolbar-sep"></div>
+                <button class="compare-toggle-btn" id="compareBtn" title="Bandingkan Sebelum / Sesudah (Tahan Spasi)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="3" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+                  Before / After
+                </button>
+              </div>
+            </div>
+
+            <!-- Multi-Photo Filmstrip Queue -->
+            <div class="filmstrip hidden" id="filmstrip"></div>
+          </section>
+
+          <!-- RIGHT PANEL: Interactive Map Picker -->
+          <aside class="panel-right" aria-label="Peta Pemilih Lokasi">
+            <div class="map-search-bar">
+              <div class="input-group">
+                <input type="text" id="mapSearchInput" class="input input-with-action" placeholder="Cari alamat, kota, atau koordinat..." autocomplete="off" />
+                <button class="input-action-btn" id="mapSearchBtn" title="Cari Lokasi">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </button>
+              </div>
+              <div class="search-results-dropdown hidden" id="searchResultsDropdown"></div>
+            </div>
+
+            <div class="map-container-wrap">
+              <div id="editorMap"></div>
+
+              <!-- Layer Switcher -->
+              <div class="map-layer-switcher" id="editorLayerSwitcher">
+                <button class="layer-btn" data-layer="street">Street</button>
+                <button class="layer-btn active" data-layer="satellite">Satellite</button>
+                <button class="layer-btn" data-layer="topo">Topo</button>
+              </div>
+
+              <!-- Floating GPS Locate Button -->
+              <div class="map-floating-bottom">
+                <button class="map-gps-btn" id="gpsLocateBtn" title="Ambil posisi saat ini (Tombol G)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+                  Gunakan GPS Saya
+                </button>
+              </div>
+            </div>
+
+            <div class="map-footer">
+              <span id="mapFooterStatus" class="mono">Klik peta untuk set pin</span>
+              <div class="map-footer-actions">
+                <button class="btn-icon-sm" id="centerPinBtn" title="Pusatkan peta ke pin">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg>
+                </button>
+                <button class="btn-icon-sm" id="copyGmapsBtn" title="Salin tautan Google Maps">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </button>
+                <button class="btn-icon-sm" id="openGmapsBtn" title="Buka lokasi di Google Maps">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Mobile Bottom Pane Bar -->
+        <nav class="mobile-pane-bar" id="mobilePaneBar" aria-label="Navigasi Panel Mobile">
+          <button class="mobile-pane-btn active" data-pane="preview">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            Pratinjau
+          </button>
+          <button class="mobile-pane-btn" data-pane="controls">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+            Data &amp; Stamp
+          </button>
+          <button class="mobile-pane-btn" data-pane="map">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            Peta
+          </button>
+        </nav>
+      </section>
+
+      <!-- ===============================================================
+           MODE 2: BATCH PETA (MULTI-PHOTO MAP)
+           =============================================================== -->
+      <section class="view-panel" id="viewBatch">
+        <div class="batch-layout">
+          <aside class="batch-sidebar">
+            <div class="batch-sidebar-header">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h2 style="font-family:var(--font-display);font-size:16px;font-weight:700;">Antrean &amp; Sebaran Foto</h2>
+                <button class="btn btn-sm btn-secondary" id="batchAddMoreBtn">+ Tambah</button>
+              </div>
+              <div class="batch-stats">
+                <div class="stat-box">
+                  <div class="stat-num mono" id="statTotal">0</div>
+                  <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-num mono" style="color:var(--color-geo-emerald);" id="statTagged">0</div>
+                  <div class="stat-label">Ter-geotag</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-num mono" style="color:var(--color-warning);" id="statUntagged">0</div>
+                  <div class="stat-label">Tanpa GPS</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="batch-list" id="batchPhotoList"></div>
+
+            <div class="batch-sidebar-footer">
+              <button class="btn btn-outline" id="applyCoordsToAllBtn" style="width:100%;font-size:12px;">
+                Terapkan Koordinat Aktif ke Foto Tanpa GPS
+              </button>
+              <button class="btn btn-primary" id="batchExportZipBtn" style="width:100%;">
+                Unduh Semua sebagai ZIP + GeoJSON
+              </button>
+              <div class="spatial-btn-row">
+                <button class="btn btn-sm btn-secondary" id="batchGeoJsonBtn">GeoJSON</button>
+                <button class="btn btn-sm btn-secondary" id="batchKmlBtn">KML</button>
+                <button class="btn btn-sm btn-secondary" id="batchCsvBtn">CSV</button>
+              </div>
+            </div>
+          </aside>
+
+          <div class="batch-map-wrap">
+            <div id="batchMap"></div>
+            <div class="map-layer-switcher" id="batchLayerSwitcher">
+              <button class="layer-btn" data-layer="street">Street</button>
+              <button class="layer-btn active" data-layer="satellite">Satellite</button>
+              <button class="layer-btn" data-layer="topo">Topo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           MODE 3: INSPEKTOR EXIF & PRIVASI
+           =============================================================== -->
+      <section class="view-panel" id="viewInspector">
+        <div class="inspector-layout">
+          <div class="inspector-container" id="inspectorContent">
+            <div class="inspector-top-card">
+              <div class="inspector-photo-meta">
+                <img id="inspectorThumb" class="inspector-thumb" alt="Pratinjau foto" />
+                <div>
+                  <h2 id="inspectorFileName" style="font-family:var(--font-display);font-size:17px;font-weight:700;">Belum ada foto dipilih</h2>
+                  <p id="inspectorFileSub" style="font-size:12.5px;color:var(--text-secondary);">Unggah atau pilih foto di tab Editor untuk melihat audit EXIF lengkap.</p>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-secondary" id="copyExifSummaryBtn">Salin Ringkasan EXIF</button>
+                <button class="btn btn-danger-soft" id="sanitizePrivacyBtn" title="Unduh salinan foto tanpa metadata EXIF & GPS">
+                  Hapus EXIF &amp; Unduh Bersih
+                </button>
+              </div>
+            </div>
+
+            <div class="inspector-grid">
+              <div class="card">
+                <div class="card-header" style="cursor:default;">
+                  <span class="card-title">Kamera &amp; Spesifikasi Berkas</span>
+                </div>
+                <div class="card-body">
+                  <table class="exif-table" id="exifCameraTable"></table>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header" style="cursor:default;">
+                  <span class="card-title">Data Geotagging &amp; GPS</span>
+                </div>
+                <div class="card-body">
+                  <table class="exif-table" id="exifGpsTable"></table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="cursor:default;">
+                <span class="card-title">Audit Tag EXIF Mentah (Raw Metadata)</span>
+              </div>
+              <div class="card-body" style="max-height:320px;overflow-y:auto;">
+                <table class="exif-table" id="exifRawTable"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================
+       EXPORT MODAL
+       =================================================================== -->
+  <div class="modal-backdrop hidden" id="exportModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="exportModalTitle">Ekspor Foto &amp; Data Geotag</h2>
+        <button class="btn-icon-sm" id="closeExportModalBtn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="export-option-list" id="exportModeList">
+          <label class="export-option active">
+            <input type="radio" name="exportMode" value="stamp" checked />
+            <div>
+              <div class="export-option-title">Foto + Stamp Visual + EXIF GPS Tertanam</div>
+              <div class="export-option-desc">Resolusi penuh dengan overlay stamp lokasi sekaligus menanamkan koordinat GPS ke metadata JPEG.</div>
+            </div>
+          </label>
+          <label class="export-option">
+            <input type="radio" name="exportMode" value="exif-only" />
+            <div>
+              <div class="export-option-title">EXIF GPS Murni (Tanpa Stamp Visual)</div>
+              <div class="export-option-desc">Tampilan foto tetap 100% bersih tanpa teks/watermark, hanya menyematkan koordinat GPS baru di header EXIF.</div>
+            </div>
+          </label>
+          <label class="export-option" id="exportOptionBatch">
+            <input type="radio" name="exportMode" value="batch-zip" />
+            <div>
+              <div class="export-option-title">Paket Batch ZIP (Semua Foto + GeoJSON)</div>
+              <div class="export-option-desc">Memproses seluruh foto di antrean sekaligus dalam satu file .zip beserta file titik GeoJSON.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="exportFormatSelect">Format Berkas</label>
+            <select id="exportFormatSelect" class="select">
+              <option value="jpeg" selected>JPEG (.jpg — Mendukung EXIF GPS)</option>
+              <option value="png">PNG (.png — Lossless Visual)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label-row">
+              <label class="field-label" for="exportQualitySlider">Kualitas JPEG</label>
+              <span class="mono field-hint" id="exportQualityVal">94%</span>
+            </div>
+            <input type="range" id="exportQualitySlider" class="range-slider" min="80" max="100" value="94" style="margin-top:8px;" />
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Nama Berkas Output</span>
+          <div class="input mono" id="exportFilenamePreview" style="color:var(--text-secondary);">GEOTAG_photo.jpg</div>
+        </div>
+
+        <div class="field" style="border-top:1px solid var(--border-subtle);padding-top:12px;">
+          <span class="field-label">Ekspor Data Spasial Saja (QGIS / WebGIS / Google Earth)</span>
+          <div class="spatial-btn-row" style="margin-top:4px;">
+            <button class="btn btn-sm btn-outline" id="modalGeoJsonBtn">Unduh GeoJSON</button>
+            <button class="btn btn-sm btn-outline" id="modalKmlBtn">Unduh KML</button>
+            <button class="btn btn-sm btn-outline" id="modalCsvBtn">Unduh CSV</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelExportBtn">Batal</button>
+        <button class="btn btn-primary" id="confirmExportBtn">Unduh Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- External Libraries (Client-Side Only) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <!-- Modular Application Scripts (Compatible with direct file:// and HTTP/HTTPS) -->
+  <script defer src="./js/geo.js"></script>
+  <script defer src="./js/exif.js"></script>
+  <script defer src="./js/map.js"></script>
+  <script defer src="./js/stamp.js"></script>
+  <script defer src="./js/export.js"></script>
+  <script defer src="./js/sample.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
