@@ -1420,6 +1420,16 @@ function bindEvents() {
     });
   });
 
+  // Keep Leaflet maps crisp across viewport resize / phone rotation
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      editorMap?.invalidateSize();
+      batchMap?.invalidateSize();
+    }, 140);
+  });
+
   // Keyboard Shortcuts
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
