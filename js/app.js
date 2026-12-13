@@ -283,20 +283,21 @@ function makeThumbnailDataUrl(imgEl) {
    Theme Management
    ========================================================================== */
 
-function applyTheme(theme) {
+function applyTheme(theme, persist = false) {
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('geotag_theme', theme);
+  if (persist) {
+    localStorage.setItem('geotag_theme_pref', theme);
+  }
   dom.themeIconSun.classList.toggle('hidden', theme === 'dark');
   dom.themeIconMoon.classList.toggle('hidden', theme !== 'dark');
 }
 
 function initTheme() {
-  const saved = localStorage.getItem('geotag_theme');
+  const saved = localStorage.getItem('geotag_theme_pref');
   if (saved === 'dark' || saved === 'light') {
-    applyTheme(saved);
+    applyTheme(saved, false);
   } else {
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    applyTheme(prefersDark ? 'dark' : 'light');
+    applyTheme('light', false);
   }
 }
 
@@ -920,7 +921,7 @@ function bindEvents() {
   // Theme toggle
   dom.themeToggleBtn.addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme');
-    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    applyTheme(cur === 'dark' ? 'light' : 'dark', true);
   });
 
   // Mode tabs
