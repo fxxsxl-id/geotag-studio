@@ -15,9 +15,9 @@ const DEFAULT_ZOOM = 14;
 function createBaseLayers() {
   const L = window.L;
   return {
-    street: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    street: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      attribution: '&copy; OpenStreetMap contributors',
       crossOrigin: true
     }),
     satellite: L.tileLayer(

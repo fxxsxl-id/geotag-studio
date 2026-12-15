@@ -159,22 +159,34 @@ function latLonToTileFloat(lat, lon, zoom) {
   return { x, y };
 }
 
-function loadCorsTile(url) {
+function loadCorsTile(url, fallbackUrl = null) {
   if (tileCache.has(url)) return tileCache.get(url);
-  const promise = new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    const timer = setTimeout(() => resolve(null), 2200);
-    img.onload = () => {
-      clearTimeout(timer);
-      resolve(img);
-    };
-    img.onerror = () => {
-      clearTimeout(timer);
-      resolve(null);
-    };
-    img.src = url;
+  const fetchOne = (targetUrl) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => resolve(null), 4000);
+      img.onload = () => {
+        clearTimeout(timer);
+        resolve(img);
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        resolve(null);
+      };
+      img.src = targetUrl;
+    });
+
+  const promise = fetchOne(url).then(async (img) => {
+    if (img) return img;
+    if (fallbackUrl) {
+      const fb = await fetchOne(fallbackUrl);
+      if (fb) return fb;
+    }
+    tileCache.delete(url); // Do not cache transient failures permanently
+    return null;
   });
+
   tileCache.set(url, promise);
   return promise;
 }
@@ -210,11 +222,14 @@ async function buildMiniMapCanvas(lat, lon, sizePx, style = 'street') {
       for (const dy of offsets) {
         const nx = tx + dx;
         const ny = ty + dy;
-        const url =
-          style === 'satellite'
-            ? `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ny}/${nx}`
-            : `https://a.basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${nx}/${ny}.png`;
-        jobs.push({ dx, dy, promise: loadCorsTile(url) });
+        const isSat = style === 'satellite';
+        const url = isSat
+          ? `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ny}/${nx}`
+          : `https://tile.openstreetmap.org/${zoom}/${nx}/${ny}.png`;
+        const fallbackUrl = isSat
+          ? null
+          : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ny}/${nx}`;
+        jobs.push({ dx, dy, promise: loadCorsTile(url, fallbackUrl) });
       }
     }
 
